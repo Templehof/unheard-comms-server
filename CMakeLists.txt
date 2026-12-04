@@ -5,4 +5,6 @@ set(CMAKE_CXX_STANDARD 23)
 
 add_executable(unheard_comms_server main.cpp
         Utilities/AddrInfoResolver.cpp
-        Utilities/AddrInfoResolver.h)
+        Utilities/AddrInfoResolver.h
+        Utilities/SocketCreator.cpp
+        Utilities/SocketCreator.h)

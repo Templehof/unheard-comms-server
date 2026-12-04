@@ -1,13 +1,14 @@
 #include <iostream>
+#include <arpa/inet.h>
 
 #include "Utilities/AddrInfoResolver.h"
 
 int main() {
-    sockaddr_storage their_adr{};
-    socklen_t addr_size = sizeof(their_adr);
+    sockaddr_storage client_addr{};
+    socklen_t addr_size = sizeof(client_addr);
     AddrInfoResolver resolver = AddrInfoResolver();
 
-    char buf[1024];
+    char buf[1024l];
 
 
     try {
@@ -26,19 +27,21 @@ int main() {
         }
 
         while (true) {
-            int numbytes = recvfrom(socket_fd, buf, 1024 - 1, 0, reinterpret_cast<sockaddr *>(&their_adr), &addr_size);
+            const ssize_t numbytes = recvfrom(socket_fd, buf, 1024l - 1, 0, reinterpret_cast<sockaddr *>(&client_addr),
+                                              &addr_size);
 
             if (numbytes == -1) {
                 perror("recvfrom() failed");
                 throw std::runtime_error("recvfrom() failed");
             }
 
-            printf("listener: packet is %d bytes long\n", numbytes);
-            buf[numbytes] = '\0';
+            auto *addr_in6 = reinterpret_cast<sockaddr_in6 *>(&client_addr);
+            char ip_str[INET6_ADDRSTRLEN];
+            inet_ntop(AF_INET6, addr_in6, ip_str, INET6_ADDRSTRLEN);
+            uint16_t port = ntohs(addr_in6->sin6_port);
 
-            printf("listener: packet contains \"%s\"\n", buf);
+
         }
-
     } catch (std::exception &e) {
         std::cerr << e.what() << std::endl;
     }
