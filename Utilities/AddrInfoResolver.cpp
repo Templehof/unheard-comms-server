@@ -36,9 +36,7 @@ addrinfo *AddrInfoResolver::GetIPv6AddrInfo(const char *node, const char *port) 
 }
 
 void AddrInfoResolver::Resolve(const char *node, const char *port) {
-    printf("Resolving addrinfo for: %s ... \n", node);
     int status = getaddrinfo(node, port, &hints, &serverInfo);
-    printf("Resolved with status: %i \n", status);
 
     if (status != 0) {
         throw std::runtime_error("getaddrinfo error");
