@@ -21,18 +21,10 @@ AddrInfoResolver::~AddrInfoResolver() {
 
 addrinfo *AddrInfoResolver::GetIPv6AddrInfo(const char *node, const char *port) {
     Resolve(node, port);
-
-    for (auto p = serverInfo; p != nullptr; p = p->ai_next) {
-        if (p->ai_family == AF_INET6) {
-            const auto *ipv6 = reinterpret_cast<sockaddr_in6 *>(p->ai_addr);
-            const void *addr = &(ipv6->sin6_addr);
-            inet_ntop(p->ai_family, addr, iPString, sizeof iPString);
-            printf(" Resolved for IpV6:  %s\n", iPString);
-            return p;
-        }
-    }
-
-    throw std::runtime_error("Ipv6 info not found");
+    const auto *sock_addr_v6 = reinterpret_cast<sockaddr_in6 *>(serverInfo->ai_addr);
+    inet_ntop(serverInfo->ai_family, &sock_addr_v6->sin6_addr, iPString, sizeof iPString);
+    printf(" Resolved for IpV6:  %s\n", iPString);
+    return serverInfo;
 }
 
 void AddrInfoResolver::Resolve(const char *node, const char *port) {
