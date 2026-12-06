@@ -5,14 +5,12 @@
 #include "SocketStore.h"
 #include <unistd.h>
 
-int SocketStore::AddNewSocket(sockaddr_storage client_addr, socklen_t addr_size, const char *ip, const int port,
-                              const addrinfo *info6) {
+int SocketStore::AddNewSocket(const char *ip, const int port, const addrinfo *info6, const sockaddr *client_addr,
+                              const socklen_t client_addr_size) {
     const auto key = std::string(ip);
 
     if (!activeSockets.contains(key)) {
         const auto new_socket_fd = socket(info6->ai_family, info6->ai_socktype, info6->ai_protocol);
-
-        auto *addr_in6 = reinterpret_cast<sockaddr *>(&client_addr);
 
         if (new_socket_fd == -1) {
             perror("SocketCreationError: ");
@@ -22,6 +20,7 @@ int SocketStore::AddNewSocket(sockaddr_storage client_addr, socklen_t addr_size,
         setsockopt(new_socket_fd, SOL_SOCKET, SO_REUSEPORT, &reuse_port_option_value, sizeof(reuse_port_option_value));
         setsockopt(new_socket_fd, SOL_SOCKET, SO_REUSEADDR, &reuse_port_option_value, sizeof(reuse_port_option_value));
 
+        // bind the new socket (aka assign a name to the new socket)
         const int bind_result = bind(new_socket_fd, info6->ai_addr, info6->ai_addrlen);
 
         if (bind_result == -1) {
@@ -29,7 +28,9 @@ int SocketStore::AddNewSocket(sockaddr_storage client_addr, socklen_t addr_size,
             throw std::runtime_error("NewSocket Bind error");
         }
 
-        const int connect_result = connect(new_socket_fd, addr_in6, addr_size);
+        // Now, the new socket is prepared with the all the new address information.
+        // Since this is udp connection, the call just saves the addr information without initiating the handshake.
+        const int connect_result = connect(new_socket_fd, client_addr, client_addr_size);
 
         if (connect_result == -1) {
             perror("NewSocketConnectError: ");

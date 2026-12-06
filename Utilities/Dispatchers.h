@@ -16,11 +16,13 @@ namespace dispatcher {
         send(socket_fd, "Connection Acknowledged!", strlen("Connection Acknowledged!"), 0);
     }
 
-    inline void ProcessConnectionRequest(const int initial_connection_socket_fd, void *buffer,
-                                         sockaddr_storage client_addr, socklen_t addr_size, SocketStore &store,
+    inline void ProcessConnectionRequest(const int initial_connection_socket_fd, void *buffer, SocketStore &store,
                                          const addrinfo *info6) {
-        const ssize_t numbytes = recvfrom(initial_connection_socket_fd, buffer, 1024l - 1, 0,
-                                          reinterpret_cast<sockaddr *>(&client_addr), &addr_size);
+        sockaddr client_addr{};
+        socklen_t addr_size = sizeof(client_addr);
+
+        // We need to capture the address information thus we setup the needed placeholders above and pass them.
+        const ssize_t numbytes = recvfrom(initial_connection_socket_fd, buffer, 1024l - 1, 0, &client_addr, &addr_size);
 
         if (numbytes == -1) {
             perror("recvfrom() failed");
@@ -32,7 +34,8 @@ namespace dispatcher {
         char ip_str[INET6_ADDRSTRLEN];
         inet_ntop(AF_INET6, &addr_in6->sin6_addr, ip_str, INET6_ADDRSTRLEN);
         const uint16_t port = ntohs(addr_in6->sin6_port);
-        const int socket_fd = store.AddNewSocket(client_addr, addr_size, ip_str, port, info6);
+
+        const int socket_fd = store.AddNewSocket(ip_str, port, info6, &client_addr, addr_size);
 
         printf("Received and processed connect request ... %i \n", socket_fd);
         SendConnectionAck(socket_fd);

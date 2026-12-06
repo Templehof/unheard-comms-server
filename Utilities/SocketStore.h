@@ -10,7 +10,8 @@
 
 class SocketStore {
 public:
-    int AddNewSocket(sockaddr_storage client_addr, socklen_t addr_size, const char *ip, int port, const addrinfo *info6);
+    int AddNewSocket(const char *ip, int port, const addrinfo *info6, const sockaddr *client_addr,
+                     socklen_t client_addr_size);
 
     void RemoveSocket(const std::string &ip);
 
